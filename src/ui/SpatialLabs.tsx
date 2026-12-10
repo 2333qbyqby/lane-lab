@@ -53,7 +53,7 @@ export function SpatialLabs({gank=false}:{gank?:boolean}){
   <Heading index={gank?'05 / Threat routes':'04 / Spatial geometry'} title={gank?'Gank Analysis':'Map Lab'} subtitle=""/>
   <div className="grid2 spaced spatial-layout">
    <section className="panel">
-    <div className="row spread"><h2>{MAP.name}</h2><Tag status={MAP.status}/></div>
+    <div className="row spread"><h2>{MAP.name}</h2>{gank?<Tag status={MAP.status}/>:<a className="button-link" href="./rift.html">3D 全峡谷 ↗</a>}</div>
     <div className="row map-tool-row" role="group" aria-label="地图点位工具">
       {(gank?routeTools:measure).map(k=><Action key={k} icon={tools[k].icon} label={tools[k].label} data-slot={k} aria-pressed={slot===k} onClick={()=>setSlot(k)} />)}
       <Action icon="trash" label="清空途经点" disabled={!via.length} onClick={()=>{change();setVia([]);}} />
