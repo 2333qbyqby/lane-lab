@@ -3,11 +3,13 @@ import {CartesianGrid,Legend,Line,LineChart,ResponsiveContainer,Tooltip,XAxis,YA
 import {getFrame,simulate} from '../engine/sim';
 import type {Command,Policy,Result,Scenario} from '../engine/types';
 import {MapCanvas} from './MapCanvas';
-import {fmt,Heading,Notice,Numeric,POLICIES,Select} from './shared';
+import {fmt,Numeric,POLICIES,Select} from './shared';
+import {Action,Icon} from './Icon';
 import {ScenarioFields} from './WaveLab';
 import {exportJson,useStudio} from './store';
 
-const COLORS=['#5ef2c5','#82b8ff','#ffb47a','#f193c0','#c7a5ff','#fff17b'];
+const COLORS=['#127870','#315da3','#a74d14','#984071','#6143a1','#786209'];
+const DASHES=['0','6 3','1 4','8 3 2 3','10 4','4 4'];
 const DEFAULTS:Choice[]=[{id:0,name:'A · 自然交汇',policy:'idle',include:false},{id:1,name:'B · 慢推',policy:'slow',include:false},{id:2,name:'C · 快速清线',policy:'fast',include:false},{id:3,name:'D · 冻结',policy:'freeze',include:false}];
 type Choice={id:number;name:string;policy:Policy;include:boolean;sequenceKey?:string};
 type Run={baseline:Result; branches:{choice:Choice;result:Result}[]};
@@ -56,14 +58,14 @@ export function DecisionLab({scenario,onScenario}:{scenario:Scenario;onScenario:
  },[result,metric]);
  const current=result?.branches[active];
  return <>
-   <Heading index="02 / Branch analysis" title="Decision Lab" subtitle="从一份初始场景分叉。各方案只更改操作序列；并排检查兵线、生命、进塔时间和事件。"/>
+   <header className="work-title"><h1>Decision Lab</h1></header>
    <div className="grid2">
      <section className="panel"><div className="row spread"><h2>共享初始场景</h2><button onClick={()=>{setBaseline(scenario);setMessage('已复制 Wave Lab 当前场景。');}}>复制 Wave Lab 场景</button></div>
-      <p className="muted">基线：{baseline.name}{sameSource?' · 来自当前工作台':''}；可选择带入预测时长内的原时间轴（最多 249 条）。</p>
+      <p className="muted">基线：{baseline.name}{sameSource?' · 来自当前工作台':''}</p>
       <details><summary>编辑共享场景</summary><ScenarioFields scenario={baseline} onChange={setBaseline} showName={false}/><button className="spaced" onClick={()=>{onScenario(baseline);setMessage('已把基线送回 Wave Lab。');}}>设为 Wave Lab 场景</button></details>
       <div className="row">{[30,60,90].map(d=><button key={d} aria-pressed={duration===d} onClick={()=>setDuration(d)}>{d} 秒</button>)}</div>
       <Numeric label="比较时长（秒）" value={duration} min={1} max={180} onChange={n=>setDuration(Math.min(180,Math.max(1,n)))}/>
-      <button className="primary" onClick={compare}>运行方案对比</button><div className="status" role="status">{message}</div>
+      <Action icon="play" label="运行方案对比" className="primary" onClick={compare}>运行方案对比</Action><div className="status" role="status">{message}</div>
      </section>
      <section className="panel"><div className="row spread"><h2>分支策略</h2><button disabled={choices.length>=6} onClick={()=>{setChoices(c=>[...c,{id:counter,name:`方案 ${counter+1}`,policy:'fast',include:true}]);setCounter(counter+1);}}>添加分支</button></div>
       {choices.map((c,i)=><div key={c.id} className="stack" style={{borderLeft:`3px solid ${COLORS[i]}`,paddingLeft:9}}>
@@ -71,15 +73,14 @@ export function DecisionLab({scenario,onScenario}:{scenario:Scenario;onScenario:
         <div className="row spread"><label className="row"><input type="checkbox" checked={c.include} onChange={e=>editChoice(c.id,{include:e.target.checked})}/> 带入基线时间轴</label><button disabled={choices.length<=2} aria-label={`移除分支 ${i+1}`} onClick={()=>setChoices(v=>v.filter(x=>x.id!==c.id))}>移除</button></div>
         {compatible.length>0&&<label>分支专用时间轴<select value={compatible.some(x=>x.key===c.sequenceKey)?c.sequenceKey??'':''} onChange={e=>editChoice(c.id,{sequenceKey:e.target.value||undefined})}><option value="">不替换</option>{compatible.map(x=><option key={x.key} value={x.key}>{x.scenario.name} · {x.scenario.commands.length} 条操作</option>)}</select></label>}
       </div>)}
-      <p className="muted">可从 Wave Lab 保存各自的操作序列。匹配当前英雄和路线时可仅带入操作，保持场景初始条件一致。</p>
      </section>
    </div>
-   {!result?<div className="spaced"><Notice>运行对比后显示计算结果，不填充预设数据。</Notice></div>:<>
+   {result&&<>
     <div className="grid2 spaced">
       <section className="panel"><div className="row spread"><h2>比较曲线</h2><Select label="图表指标" value={metric} options={metricOptions} onChange={setMetric}/></div>
        <div className="chart" role="img" aria-label={metricOptions[metric]}><ResponsiveContainer width="100%" height="100%"><LineChart data={chart} margin={{top:10,right:8,left:0,bottom:0}}>
-         <CartesianGrid stroke="#273b51" strokeDasharray="3 3"/><XAxis dataKey="time" tick={{fill:'#b0c0d4'}} unit="s"/><YAxis width={46} tick={{fill:'#b0c0d4'}}/><Tooltip contentStyle={{background:'#101b28',border:'1px solid #35465a',color:'#eff6fa'}}/><Legend/>
-         {result.branches.map(({choice},i)=><Line key={choice.id} type="linear" dataKey={'b'+i} name={choice.name} stroke={COLORS[i]} dot={false} connectNulls={false} isAnimationActive={false}/>)}
+         <CartesianGrid stroke="#d1dce2" strokeDasharray="3 3"/><XAxis dataKey="time" tick={{fill:'#3a5861'}} unit="s"/><YAxis width={46} tick={{fill:'#3a5861'}}/><Tooltip contentStyle={{background:'#ffffff',border:'1px solid #79969b',color:'#17373b'}}/><Legend/>
+         {result.branches.map(({choice},i)=><Line key={choice.id} type="linear" dataKey={'b'+i} name={choice.name} stroke={COLORS[i]} strokeDasharray={DASHES[i]} strokeWidth={2} dot={false} connectNulls={false} isAnimationActive={false}/>)}
        </LineChart></ResponsiveContainer></div>
       </section>
       <section className="panel"><h2>分支回放</h2><label>正在比较的分支<select value={active} onChange={e=>setActive(Number(e.target.value))}>{result.branches.map((r,i)=><option value={i} key={r.choice.id}>{r.choice.name}</option>)}</select></label>
@@ -92,7 +93,7 @@ export function DecisionLab({scenario,onScenario}:{scenario:Scenario;onScenario:
        {result.branches.map(({choice,result:r})=><tr key={choice.id}><td>{choice.name}</td><td>{r.metrics.blueCount} / {r.metrics.redCount}</td><td>{fmt(r.metrics.blueHp,0)} / {fmt(r.metrics.redHp,0)}</td><td>{r.metrics.firstTowerTime==null?'—':fmt(r.metrics.firstTowerTime)+' s'}</td><td>{r.metrics.deaths}</td><td>{fmt(r.metrics.manaUsed,0)}</td><td>{r.metrics.direction??'—'}</td><td>{r.metrics.recallWindow??'未验证'}</td></tr>)}
       </tbody></table></div>
       {current&&<details><summary>当前分支死亡与施法顺序</summary><div className="log"><ul>{current.result.events.filter(e=>/death|cast|tower/.test(e.type)).map((e,i)=><li key={i}><span className="mono">{fmt(e.time,2)}s</span>{e.text}</li>)}</ul></div></details>}
-      <p className="muted">分支起始条件相同；t=0 后才施加各自策略。确定性输出不是实战胜率或安全回城保证。</p>
+      <p className="muted row"><Icon name="info" size={14}/> 近似推演，不代表实战胜率。</p>
     </section>
    </>}
  </>;
